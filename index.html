@@ -9,7 +9,7 @@
         margin: 0;
         padding: 0;
         box-sizing: border-box;
-        user-select: none; /* prevents text selection, adds to frozen feel */
+        user-select: none;
     }
 
     body {
@@ -54,7 +54,7 @@
         text-align: center;
         font-size: 2rem;
         margin-bottom: 20px;
-        animation: blink 1s infinite;
+        animation: blink 0.3s infinite;
     }
 
     @keyframes blink {
@@ -80,7 +80,7 @@
         height: 100%;
         width: 0%;
         background: #00ff66;
-        transition: width 0.2s linear;
+        transition: width 0.05s linear;
     }
 
     .warning {
@@ -88,10 +88,9 @@
         color: #ff3333;
         margin-top: 20px;
         font-size: 1.2rem;
-        animation: blink 0.7s infinite;
+        animation: blink 0.3s infinite;
     }
 
-    /* Freeze overlay (invisible but blocks all interaction) */
     .freeze-layer {
         position: fixed;
         top: 0;
@@ -114,7 +113,7 @@
     .freeze-layer h1 {
         font-size: 2.5rem;
         margin-bottom: 20px;
-        animation: flicker 1.5s infinite;
+        animation: flicker 0.5s infinite;
     }
 
     @keyframes flicker {
@@ -129,7 +128,6 @@
         letter-spacing: 2px;
     }
 
-    /* hide scrollbar during freeze */
     body.frozen {
         overflow: hidden;
     }
@@ -152,7 +150,7 @@
 
 <script>
     (function() {
-        // ---------- MATRIX RAIN ----------
+        // ---------- MATRIX RAIN (fast) ----------
         const canvas = document.getElementById('matrixCanvas');
         let ctx = canvas.getContext('2d');
         let matrixInterval;
@@ -174,7 +172,7 @@
             columns = Math.floor(canvas.width / fontSize);
             drops = [];
             for (let i = 0; i < columns; i++) {
-                drops[i] = Math.random() * -100; // start at random positions
+                drops[i] = Math.random() * -100;
             }
         }
 
@@ -197,28 +195,17 @@
         function startMatrix() {
             if (matrixInterval) clearInterval(matrixInterval);
             animationActive = true;
-            matrixInterval = setInterval(drawMatrix, 35);
+            matrixInterval = setInterval(drawMatrix, 20); // faster matrix
         }
         startMatrix();
 
-        // ---------- FAKE LOGS + PROGRESS ----------
+        // ---------- LOGS VERY FAST (every 0.2 sec) ----------
         const logDiv = document.getElementById('logArea');
         const progressFill = document.getElementById('progressFill');
         const logMessages = [
-            "Connecting to anonymous relay...",
-            "Bypassing Facebook firewall...",
-            "Decrypting encrypted session...",
-            "Extracting private activity...",
-            "Injecting monitor payload...",
-            "Tracking device location...",
-            "Synchronizing hidden cache...",
-            "Anonymous session activated...",
-            "Scanning browser history...",
-            "Compiling secret activity report...",
-            "Session mirror established...",
-            "Monitoring private conversations...",
-            "Accessing backup logs...",
-            "Capturing metadata..."
+            "Connecting...", "Bypassing firewall...", "Decrypting...", 
+            "Extracting activity...", "Injecting payload...", "Tracking location...",
+            "Access granted.", "Session hijack active."
         ];
         let logInterval;
         let progressWidth = 0;
@@ -229,17 +216,17 @@
             logDiv.appendChild(p);
             logDiv.scrollTop = logDiv.scrollHeight;
             if (progressWidth < 99) {
-                progressWidth += Math.random() * 6;
+                progressWidth += Math.random() * 25 + 15; // fill fast
                 if (progressWidth > 99) progressWidth = 99;
                 progressFill.style.width = progressWidth + '%';
             }
         }
 
-        logInterval = setInterval(addLogLine, 850);
+        // Log every 200ms for ~1.5 seconds (about 7-8 logs)
+        logInterval = setInterval(addLogLine, 200);
 
-        // ---------- FAKE FREEZE (SYSTEM HALT) AT 8 SECONDS ----------
+        // ---------- FREEZE AFTER 1.5 SECONDS ----------
         setTimeout(() => {
-            // 1. Stop all dynamic updates (matrix, logs, progress)
             if (matrixInterval) {
                 clearInterval(matrixInterval);
                 matrixInterval = null;
@@ -250,38 +237,30 @@
             }
             animationActive = false;
 
-            // 2. Add an immovable freeze overlay that blocks ALL touches/clicks
             const freezeDiv = document.createElement('div');
             freezeDiv.className = 'freeze-layer';
             freezeDiv.id = 'freezeOverlay';
             freezeDiv.innerHTML = `
                 <h1>❗ SYSTEM HALT ❗</h1>
-                <p>Unauthorized access detected.<br>Security lockdown engaged.</p>
-                <p style="margin-top:30px; font-size:0.8rem; color:#666;">[NO RESPONSE]</p>
+                <p>Breach detected.<br>Lockdown engaged.</p>
             `;
             document.body.appendChild(freezeDiv);
             document.body.classList.add('frozen');
 
-            // 3. Optional: small vibration again for realism
             if (navigator.vibrate) {
-                navigator.vibrate(500);
+                navigator.vibrate(200);
             }
+        }, 1500); // 1.5 seconds
 
-            // 4. Keep everything frozen until 22 seconds mark
-        }, 8000);
-
-        // ---------- FINAL SHUTDOWN (22 seconds) ----------
+        // ---------- SHUTDOWN AT 3 SECONDS ----------
         setTimeout(() => {
-            // Remove freeze overlay
             const freeze = document.getElementById('freezeOverlay');
             if (freeze) freeze.remove();
             document.body.classList.remove('frozen');
 
-            // Kill any remaining intervals (just in case)
             if (matrixInterval) clearInterval(matrixInterval);
             if (logInterval) clearInterval(logInterval);
 
-            // Replace entire body with dramatic terminal exit
             document.body.innerHTML = `
                 <div style="
                     background: black;
@@ -295,14 +274,11 @@
                     text-align: center;
                     padding: 20px;
                 ">
-                    <h1 style="font-size: 3rem; animation: blinkText 1s step-end infinite; margin-bottom: 20px;">
+                    <h1 style="font-size: 3rem; animation: blinkText 0.5s step-end infinite;">
                         ⛔ SESSION TERMINATED ⛔
                     </h1>
                     <p style="color: #0f0; font-size: 1.3rem;">
-                        Disconnecting anonymous access...
-                    </p>
-                    <p style="color: #666; margin-top: 15px; font-size: 0.8rem;">
-                        Connection lost.
+                        Disconnecting...
                     </p>
                 </div>
                 <style>
@@ -313,18 +289,13 @@
                 </style>
             `;
 
-            // After 5 seconds, clean slate — pure black, no HTML, no timers
+            // Blank screen after 1 second
             setTimeout(() => {
                 document.body.innerHTML = '';
                 document.body.style.backgroundColor = 'black';
-                document.body.style.margin = '0';
-                document.body.style.padding = '0';
-                // The phone is now completely free — no scripts running, no elements.
-            }, 4800);
+            }, 1000);
+        }, 3000); // 3 seconds total
 
-        }, 22000); // total prank duration = 22 seconds
-
-        // Optional: handle window resize to keep matrix background (before freeze)
         window.addEventListener('resize', () => {
             if (animationActive) {
                 resizeCanvas();
@@ -332,8 +303,6 @@
             }
         });
         initMatrix();
-
-        // Ensure no weird touch/click events pass through during freeze (already handled by overlay)
     })();
 </script>
 </body>
