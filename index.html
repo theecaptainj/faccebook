@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>System Terminal</title>
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        user-select: none; /* prevents text selection, adds to frozen feel */
+    }
+
+    body {
+        background: black;
+        color: #00ff66;
+        overflow: hidden;
+        font-family: 'Courier New', monospace;
+    }
+
+    canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+    }
+
+    .container {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        padding: 20px;
+        pointer-events: auto;
+    }
+
+    .hacker-box {
+        width: 90%;
+        max-width: 850px;
+        background: rgba(0,0,0,0.9);
+        border: 2px solid #00ff66;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 0 30px #00ff66;
+        backdrop-filter: blur(2px);
+    }
+
+    .title {
+        text-align: center;
+        font-size: 2rem;
+        margin-bottom: 20px;
+        animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+        50% { opacity: 0.5; }
+    }
+
+    .log {
+        height: 300px;
+        overflow-y: auto;
+        line-height: 1.7;
+        margin-bottom: 20px;
+        font-size: 0.9rem;
+    }
+
+    .progress-container {
+        width: 100%;
+        height: 25px;
+        border: 1px solid #00ff66;
+        background: #001a00;
+    }
+
+    .progress {
+        height: 100%;
+        width: 0%;
+        background: #00ff66;
+        transition: width 0.2s linear;
+    }
+
+    .warning {
+        text-align: center;
+        color: #ff3333;
+        margin-top: 20px;
+        font-size: 1.2rem;
+        animation: blink 0.7s infinite;
+    }
+
+    /* Freeze overlay (invisible but blocks all interaction) */
+    .freeze-layer {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.95);
+        z-index: 99999;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(8px);
+        font-family: monospace;
+        text-align: center;
+        color: #ff4444;
+        cursor: not-allowed;
+    }
+
+    .freeze-layer h1 {
+        font-size: 2.5rem;
+        margin-bottom: 20px;
+        animation: flicker 1.5s infinite;
+    }
+
+    @keyframes flicker {
+        0% { opacity: 0.6; text-shadow: 0 0 2px red; }
+        50% { opacity: 1; text-shadow: 0 0 15px red; }
+        100% { opacity: 0.6; text-shadow: 0 0 2px red; }
+    }
+
+    .freeze-layer p {
+        font-size: 1.2rem;
+        color: #00cc66;
+        letter-spacing: 2px;
+    }
+
+    /* hide scrollbar during freeze */
+    body.frozen {
+        overflow: hidden;
+    }
+</style>
+</head>
+<body>
+
+<canvas id="matrixCanvas"></canvas>
+
+<div class="container">
+    <div class="hacker-box">
+        <div class="title">⚠️ ANONYMOUS ACCESS TERMINAL ⚠️</div>
+        <div class="log" id="logArea"></div>
+        <div class="progress-container">
+            <div class="progress" id="progressFill"></div>
+        </div>
+        <div class="warning">🔴 WARNING: Suspicious Facebook activity detected...</div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- MATRIX RAIN ----------
+        const canvas = document.getElementById('matrixCanvas');
+        let ctx = canvas.getContext('2d');
+        let matrixInterval;
+        let animationActive = true;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const chars = "01ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&";
+        const fontSize = 14;
+        let columns = Math.floor(canvas.width / fontSize);
+        let drops = [];
+
+        function initMatrix() {
+            columns = Math.floor(canvas.width / fontSize);
+            drops = [];
+            for (let i = 0; i < columns; i++) {
+                drops[i] = Math.random() * -100; // start at random positions
+            }
+        }
+
+        function drawMatrix() {
+            if (!ctx || !animationActive) return;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0f0';
+            ctx.font = fontSize + 'px monospace';
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        function startMatrix() {
+            if (matrixInterval) clearInterval(matrixInterval);
+            animationActive = true;
+            matrixInterval = setInterval(drawMatrix, 35);
+        }
+        startMatrix();
+
+        // ---------- FAKE LOGS + PROGRESS ----------
+        const logDiv = document.getElementById('logArea');
+        const progressFill = document.getElementById('progressFill');
+        const logMessages = [
+            "Connecting to anonymous relay...",
+            "Bypassing Facebook firewall...",
+            "Decrypting encrypted session...",
+            "Extracting private activity...",
+            "Injecting monitor payload...",
+            "Tracking device location...",
+            "Synchronizing hidden cache...",
+            "Anonymous session activated...",
+            "Scanning browser history...",
+            "Compiling secret activity report...",
+            "Session mirror established...",
+            "Monitoring private conversations...",
+            "Accessing backup logs...",
+            "Capturing metadata..."
+        ];
+        let logInterval;
+        let progressWidth = 0;
+
+        function addLogLine() {
+            const p = document.createElement('p');
+            p.innerHTML = '> ' + logMessages[Math.floor(Math.random() * logMessages.length)];
+            logDiv.appendChild(p);
+            logDiv.scrollTop = logDiv.scrollHeight;
+            if (progressWidth < 99) {
+                progressWidth += Math.random() * 6;
+                if (progressWidth > 99) progressWidth = 99;
+                progressFill.style.width = progressWidth + '%';
+            }
+        }
+
+        logInterval = setInterval(addLogLine, 850);
+
+        // ---------- FAKE FREEZE (SYSTEM HALT) AT 8 SECONDS ----------
+        setTimeout(() => {
+            // 1. Stop all dynamic updates (matrix, logs, progress)
+            if (matrixInterval) {
+                clearInterval(matrixInterval);
+                matrixInterval = null;
+            }
+            if (logInterval) {
+                clearInterval(logInterval);
+                logInterval = null;
+            }
+            animationActive = false;
+
+            // 2. Add an immovable freeze overlay that blocks ALL touches/clicks
+            const freezeDiv = document.createElement('div');
+            freezeDiv.className = 'freeze-layer';
+            freezeDiv.id = 'freezeOverlay';
+            freezeDiv.innerHTML = `
+                <h1>❗ SYSTEM HALT ❗</h1>
+                <p>Unauthorized access detected.<br>Security lockdown engaged.</p>
+                <p style="margin-top:30px; font-size:0.8rem; color:#666;">[NO RESPONSE]</p>
+            `;
+            document.body.appendChild(freezeDiv);
+            document.body.classList.add('frozen');
+
+            // 3. Optional: small vibration again for realism
+            if (navigator.vibrate) {
+                navigator.vibrate(500);
+            }
+
+            // 4. Keep everything frozen until 22 seconds mark
+        }, 8000);
+
+        // ---------- FINAL SHUTDOWN (22 seconds) ----------
+        setTimeout(() => {
+            // Remove freeze overlay
+            const freeze = document.getElementById('freezeOverlay');
+            if (freeze) freeze.remove();
+            document.body.classList.remove('frozen');
+
+            // Kill any remaining intervals (just in case)
+            if (matrixInterval) clearInterval(matrixInterval);
+            if (logInterval) clearInterval(logInterval);
+
+            // Replace entire body with dramatic terminal exit
+            document.body.innerHTML = `
+                <div style="
+                    background: black;
+                    color: #ff3333;
+                    height: 100vh;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                    align-items: center;
+                    font-family: monospace;
+                    text-align: center;
+                    padding: 20px;
+                ">
+                    <h1 style="font-size: 3rem; animation: blinkText 1s step-end infinite; margin-bottom: 20px;">
+                        ⛔ SESSION TERMINATED ⛔
+                    </h1>
+                    <p style="color: #0f0; font-size: 1.3rem;">
+                        Disconnecting anonymous access...
+                    </p>
+                    <p style="color: #666; margin-top: 15px; font-size: 0.8rem;">
+                        Connection lost.
+                    </p>
+                </div>
+                <style>
+                    @keyframes blinkText {
+                        0%, 100% { opacity: 1; }
+                        50% { opacity: 0.3; }
+                    }
+                </style>
+            `;
+
+            // After 5 seconds, clean slate — pure black, no HTML, no timers
+            setTimeout(() => {
+                document.body.innerHTML = '';
+                document.body.style.backgroundColor = 'black';
+                document.body.style.margin = '0';
+                document.body.style.padding = '0';
+                // The phone is now completely free — no scripts running, no elements.
+            }, 4800);
+
+        }, 22000); // total prank duration = 22 seconds
+
+        // Optional: handle window resize to keep matrix background (before freeze)
+        window.addEventListener('resize', () => {
+            if (animationActive) {
+                resizeCanvas();
+                initMatrix();
+            }
+        });
+        initMatrix();
+
+        // Ensure no weird touch/click events pass through during freeze (already handled by overlay)
+    })();
+</script>
+</body>
+</html>
